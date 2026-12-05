@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2x2 de janelas: as quatro contas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#78C7A3" android:pathData="M30,30h22v22h-22z" />
+    <path android:fillColor="#4E8F73" android:pathData="M56,30h22v22h-22z" />
+    <path android:fillColor="#4E8F73" android:pathData="M30,56h22v22h-22z" />
+    <path android:fillColor="#78C7A3" android:pathData="M56,56h22v22h-22z" />
+</vector>

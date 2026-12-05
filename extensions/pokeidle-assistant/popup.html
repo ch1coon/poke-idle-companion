@@ -1,0 +1,32 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PokeIdle Assistant</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+<header><div><div class="eyebrow">ASSISTENTE DE JOGO</div><h1>PokeIdle <span>Assistant</span></h1></div><span id="connection" class="pill muted">Verificando</span></header>
+<nav><button class="tab active" data-tab="items">Itens</button><button class="tab" data-tab="rmt">RMT</button><button class="tab" data-tab="hunt">Hunts</button></nav>
+<main>
+<section id="items" class="page active">
+ <div class="section-head"><div><h2>Itens para reposição</h2><p>Defina o mínimo e a quantidade desejada. Alvo maior que zero ativa a compra.</p></div></div>
+ <div class="section-head compact"><span class="count" id="selectedCount">0 configurados</span><span class="hint">Compra automática</span></div>
+ <div class="legend"><span class="swatch"></span> Configurado para compra automática <span class="swatch off"></span> Desativado</div>
+ <div id="itemCards" class="items"></div>
+ <div class="add-item"><strong>Adicionar outro item</strong><div class="add-row"><input id="customName" placeholder="Nome do item"><button id="addCustom" class="secondary">Adicionar</button></div></div>
+ <div class="field"><label>Gold que deve permanecer guardado<input id="reserveGold" type="number" min="0" step="1000"></label></div>
+ <div class="field"><label>Limite total de gasto por ciclo<input id="spendLimit" type="number" min="0" step="1000"></label></div>
+ <div class="callout warning">Poções, Poké Balls e Revives usam o protocolo do jogo quando o catálogo está disponível, sem abrir o Market. A reserva e o limite de gasto continuam sendo respeitados.</div>
+</section>
+<section id="rmt" class="page">
+ <div class="section-head"><div><h2>RMT Scanner</h2><p>Objetivo: comparar anúncios e preços atuais.</p></div><label class="switch"><input id="rmtEnabled" type="checkbox"><span></span></label></div>
+ <label class="field">Comprar se custar até <div class="inline"><input id="discount" type="number" min="1" max="100"><b>% do preço de referência</b></div></label>
+ <label class="field">Reserva mínima de Gold<input id="rmtReserve" type="number" min="0"></label>
+ <label class="field">Limite de gasto por ciclo<input id="rmtLimit" type="number" min="0"></label>
+ <div class="callout warning">A leitura dinâmica do RMT e as ordens de compra ainda não foram conectadas ao site. Nenhum Gold será gasto por esta versão.</div>
+</section>
+<section id="hunt" class="page">
+ <div class="section-head"><div><h2>Guia de Hunts</h2><p>Ranking oficial incorporado à extensão.</p></div><span class="pill" id="huntStatus">Aguardando</span></div>
+ <div class="hunt-actions"><button id="refreshHunt" class="secondary">Atualizar ficha e ranking</button></div>
+ <div class="callout" id="huntNotice">Abra a ficha detalhada do Pokémon no jogo antes de atualizar. A tabela abaixo usa o cálculo oficial, mas a interface permanece dentro da extensão.</div>
+ <div id="huntNativeRanking" class="hunt-native-ranking"><p class="hint">Clique em “Atualizar ficha e ranking”.</p></div>
+ <iframe id="huntGuideFrame" title="Fonte de dados do guia de Hunts" src="https://pokeidleguide.io/#hunt"></iframe>
+ <div class="callout">A extensão não troca de hunt automaticamente. O ranking é apenas informativo para você escolher o local manualmente.</div>
+</section>
+<footer><button id="saveAll" class="primary wide">Salvar agora (opcional)</button><p id="saveStatus" class="hint"></p><small>Versão 0.3.0 · Preferências salvas automaticamente</small></footer>
+</main><script src="popup.js"></script></body></html>

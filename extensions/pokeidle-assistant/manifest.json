@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "PokeIdle Assistant",
+  "version": "0.3.0",
+  "description": "Leitura do Pokémon em campo e seleção visual de itens para reposição no PokeIdle.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://pokeidle.io/*",
+    "https://pokeidleguide.io/*"
+  ],
+  "action": {
+    "default_title": "PokeIdle Assistant",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://pokeidle.io/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://pokeidleguide.io/*"
+      ],
+      "js": [
+        "guide-content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' https://pokeidle.io; frame-src https://pokeidleguide.io"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "page-bridge.js"
+      ],
+      "matches": [
+        "https://pokeidle.io/*"
+      ]
+    }
+  ]
+}

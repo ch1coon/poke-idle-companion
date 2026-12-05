@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'">
+<title>PokeIdle Companion</title>
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand">PokeIdle <b>Companion</b></div>
+  <nav id="tabs" aria-label="Contas"></nav>
+  <div class="spacer"></div>
+  <div class="seg" role="group" aria-label="Layout">
+    <button data-layout="grid" title="Todas as contas em grade (Ctrl+G)">▦ Grade</button>
+    <button data-layout="focus" title="Uma conta por vez (Ctrl+G)">▢ Foco</button>
+  </div>
+  <button id="settingsBtn" class="icon" title="Configurações">⚙</button>
+</header>
+<div id="cells"></div>
+<div id="panelHead" hidden></div>
+<div id="settings" hidden>
+  <h2>Configurações</h2>
+  <label class="row">Contas abertas
+    <select id="countSel"></select>
+  </label>
+  <label class="row check"><input type="checkbox" id="keepAwake"> Impedir que o sistema suspenda o app (deixa as contas farmando)</label>
+  <h3>Extensões embutidas</h3>
+  <ul id="extList"></ul>
+  <h3>Atalhos</h3>
+  <ul class="keys">
+    <li><kbd>Ctrl</kbd>+<kbd>1</kbd>…<kbd>4</kbd> foca/maximiza a conta</li>
+    <li><kbd>Ctrl</kbd>+<kbd>G</kbd> alterna Grade / Foco</li>
+    <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd> abre o Assistente da conta</li>
+    <li><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> zoom da conta</li>
+    <li><kbd>F5</kbd> recarrega a conta · <kbd>F12</kbd> DevTools</li>
+    <li>Duplo clique no nome da conta para renomear</li>
+  </ul>
+  <button id="closeSettings" class="primary">Fechar</button>
+</div>
+<script src="shell.js"></script>
+</body>
+</html>

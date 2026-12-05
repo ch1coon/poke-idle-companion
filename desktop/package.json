@@ -1,0 +1,70 @@
+{
+  "name": "pokeidle-companion",
+  "productName": "PokeIdle Companion",
+  "version": "0.1.0",
+  "description": "Até 4 contas do PokeIdle numa janela só, com o PokeIdle Assistant e o /hunt embutidos.",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "build:inject": "node ../scripts/build-inject.mjs",
+    "start": "npm run build:inject && electron .",
+    "dist:linux": "npm run build:inject && electron-builder --linux AppImage",
+    "dist:win": "npm run build:inject && electron-builder --win nsis portable",
+    "update:hunt": "node ../scripts/update-hunt.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.pokeidlecompanion",
+    "productName": "PokeIdle Companion",
+    "directories": {
+      "output": "dist",
+      "buildResources": "buildres"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../extensions",
+        "to": "extensions"
+      },
+      {
+        "from": "../build",
+        "to": "build",
+        "filter": [
+          "plan.json",
+          "desktop-preload.js",
+          "desktop-extpage-preload.js"
+        ]
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "icon": "buildres/icon.png",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "pokeidle-companion"
+        }
+      }
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "buildres/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "desktopName": "pokeidle-companion.desktop"
+}

@@ -1,0 +1,357 @@
+/* PokeIdle Hunt — o botão /hunt no "Em campo" e o painel "Onde caçar?".
+   As cores são as variáveis do próprio jogo (com reserva), para parecer da casa. */
+
+/* O /hunt é o botão "Mega Evoluir" do jogo, mais curto: o mesmo dourado com o fio de luz em
+   cima (#ffe9a8 → #d09a17), a mesma moldura e o texto escuro. */
+.pih-btn {
+  display: inline-block; padding: 4px 10px; border: 0; border-radius: 6px; cursor: pointer;
+  background: linear-gradient(180deg, #ffe9a8 0 4px, #d09a17 4px 100%);
+  box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e), 0 1px 0 var(--mad-luz2, #e7a86d);
+  color: #000; text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
+  font: 700 12px/1.2 Tahoma, Verdana, "Segoe UI", sans-serif; white-space: nowrap;
+}
+.pih-btn:hover { filter: brightness(1.06); }
+.pih-btn.pih-carregando { animation: pih-pulso 1s ease-in-out infinite; }
+@keyframes pih-pulso { 50% { filter: brightness(1.2); } }
+
+/* A barra fica no fluxo do painel "Em campo", entre o título e o card: acompanha a largura da
+   caixa em qualquer tela e nunca cobre o pokémon. */
+.pih-btn.pih-barra {
+  display: block; width: clamp(110px, 55%, 240px); margin: 0 auto 8px; padding: 7px 10px;
+}
+.pih-btn[hidden] { display: none; }
+
+/* ---- painel -------------------------------------------------------------------------- */
+.pih-painel {
+  position: fixed; z-index: 38; width: min(640px, calc(100vw - 24px)); max-height: min(78vh, 760px);
+  display: flex; flex-direction: column;
+  font: 500 12.5px/1.35 "Barlow", system-ui, sans-serif; color: var(--sobre-mad, #fff6ef);
+  background: linear-gradient(180deg, var(--mad-esc, #914850) 0 10px, var(--mad, #bd6951) 10px calc(100% - 10px), var(--mad-base, #722c3f) calc(100% - 10px));
+  border-radius: 9px; padding: 12px 14px 12px;
+  box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e), inset 0 3px 0 var(--mad-luz, #f1d3b7), 0 10px 30px #0009;
+}
+.pih-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.pih-cab .pih-btn { flex: none; cursor: default; }
+.pih-titulo { flex: 1; min-width: 0; }
+.pih-titulo h3 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; }
+.pih-credito { margin-left: 8px; font-size: 10.5px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--sobre-mad, #fff6ef); opacity: .38; }
+.pih-titulo small { display: block; color: var(--sobre-mad-dim, #f5cdb9); font-size: 12px; font-weight: 600; }
+.pih-fechar {
+  flex: none; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; font: 800 15px/1 system-ui;
+  color: var(--sobre-mad, #fff6ef); background: var(--vao, #33202b); border: 0;
+  box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e);
+}
+/* O apoio ao dev: botão dourado no cabeçalho (a cara do /hunt) e o balão com o QR da Livepix. */
+.pih-cab .pih-apoiar { cursor: pointer; padding: 6px 9px; font-size: 11px; }
+.pih-cab .pih-apoiar[aria-expanded="true"] { filter: brightness(.9); }
+.pih-apoio { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; font-size: 12px; }
+.pih-apoio[hidden] { display: none; }
+.pih-apoio-qr { flex: none; display: block; width: 112px; height: 112px; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px var(--mad-luz2, #e7a86d); }
+.pih-apoio-qr svg { display: block; width: 100%; height: 100%; }
+.pih-apoio b { font-size: 14px; }
+.pih-apoio p { margin: 4px 0 6px; color: var(--sobre-mad-dim, #f5cdb9); }
+.pih-apoio-link { text-decoration: none; }
+/* O 💛 discreto ao lado do crédito: traz de volta o recado do presente dos 20 mil (fim do arquivo). */
+.pih-recado-btn {
+  margin-left: 4px; padding: 0 2px; border: 0; background: none; cursor: pointer;
+  font-size: 12px; line-height: 1; vertical-align: 1px; opacity: .75;
+}
+.pih-recado-btn:hover { opacity: 1; }
+.pih-vao {
+  background: var(--vao, #33202b); border-radius: 6px; padding: 8px 10px;
+  box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e), 0 1px 0 var(--mad-luz2, #e7a86d);
+}
+.pih-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px 8px; margin-bottom: 8px; }
+.pih-stat b { display: block; font-size: 10px; color: var(--vao-dim, #c9a9b4); font-weight: 700; }
+.pih-stat span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pih-stat i { font-style: normal; color: var(--verde, #6fd08a); font-size: 10.5px; margin-left: 3px; }
+
+.pih-bonus { margin-bottom: 8px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.pih-bonus-total { margin-left: auto; font-weight: 800; color: var(--verde, #6fd08a); }
+.pih-ctrl { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 8px; }
+.pih-seg { display: inline-flex; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e); }
+.pih-seg button {
+  border: 0; cursor: pointer; padding: 5px 10px; font: 700 12px/1 "Barlow", system-ui, sans-serif;
+  color: var(--sobre-mad-dim, #f5cdb9); background: var(--vao, #33202b);
+}
+.pih-seg button.on { color: var(--rx-luz, #ffdef0); background: linear-gradient(180deg, var(--rx-clr, #e77ad2), var(--rx-esc, #8d49b8)); }
+/* O SHINY: o arco-íris anda e o brilho troca de cor junto. A faixa tem 2× a largura do botão, e 200% é uma volta inteira
+   dela (a posição em % conta sobre o que sobra: 1× o botão), então a repetição não dá salto. */
+.pih-shiny {
+  flex: none; padding: 5px 10px; border: 0; border-radius: 6px; cursor: pointer;
+  background: linear-gradient(90deg, #ff4d6d, #ff9f1c, #ffe14d, #4ade80, #38bdf8, #a78bfa, #f472b6, #ff4d6d) 0 0 / 200% 100%;
+  color: #fff; font: 900 12px/1.2 Tahoma, Verdana, "Segoe UI", sans-serif; letter-spacing: 1px; white-space: nowrap;
+  text-shadow: 0 1px 0 #000, 1px 0 0 #000, 0 -1px 0 #000, -1px 0 0 #000, 0 0 5px #000;
+  box-shadow: inset 0 0 0 1px #ffffffa6, 0 0 8px 1px #ff4d6d;
+  animation: pih-arco 4s linear infinite, pih-arco-brilho 4s linear infinite;
+}
+.pih-shiny:hover { filter: brightness(1.12); }
+.pih-shiny:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@keyframes pih-arco { to { background-position: 200% 0; } }
+@keyframes pih-arco-brilho {
+  0%, 100% { box-shadow: inset 0 0 0 1px #ffffffa6, 0 0 8px 1px #ff4d6d; }
+  25% { box-shadow: inset 0 0 0 1px #ffffffa6, 0 0 9px 2px #ffe14d; }
+  50% { box-shadow: inset 0 0 0 1px #ffffffa6, 0 0 9px 2px #38bdf8; }
+  75% { box-shadow: inset 0 0 0 1px #ffffffa6, 0 0 9px 2px #a78bfa; }
+}
+@media (prefers-reduced-motion: reduce) { .pih-shiny { animation: none; } }
+.pih-ctrl label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; font-weight: 600; }
+.pih-regioes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.pih-regioes button {
+  display: inline-flex; align-items: baseline; gap: 4px; border: 0; border-radius: 6px; cursor: pointer; padding: 5px 8px;
+  font: 700 12px/1 "Barlow", system-ui, sans-serif; color: var(--sobre-mad-dim, #f5cdb9); background: var(--vao, #33202b);
+  box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e);
+}
+.pih-regioes button small { font-size: 10.5px; font-weight: 600; color: var(--vao-dim, #c9a9b4); }
+.pih-regioes button.on { color: var(--rx-luz, #ffdef0); background: linear-gradient(180deg, var(--rx-clr, #e77ad2), var(--rx-esc, #8d49b8)); }
+.pih-regioes button.on::before { content: "✓"; }
+.pih-regioes button.on small { color: var(--rx-luz, #ffdef0); }
+.pih-regioes button:focus-visible { outline: 2px solid #ffe9a8; outline-offset: 1px; }
+
+.pih-ajuda {
+  margin-left: auto; flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  font: 800 13px/1 Tahoma, Verdana, "Segoe UI", sans-serif; color: #000;
+  background: linear-gradient(180deg, #ffe9a8 0 3px, #d09a17 3px 100%);
+  box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e);
+}
+.pih-ajuda:hover { filter: brightness(1.06); }
+.pih-ajuda[aria-expanded="true"] { filter: brightness(.9); }
+.pih-dica { margin: -2px 0 8px; font-size: 12px; }
+.pih-dica[hidden] { display: none; }
+/* O aviso fixo: o que a conta deixa de fora de propósito (discos AoE e TM Elemental). */
+.pih-nota { margin: -2px 0 8px; font-size: 11.5px; font-weight: 600; color: var(--laranja, #f0a03c); }
+.pih-melhor { margin-bottom: 8px; display: flex; gap: 10px; align-items: center; }
+.pih-melhor .pih-coroa { font-size: 20px; }
+.pih-melhor strong { font-size: 15px; }
+.pih-melhor .pih-dim { color: var(--vao-dim, #c9a9b4); }
+
+.pih-lista { overflow: auto; padding: 0; min-height: 80px; }
+.pih-tab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.pih-tab th {
+  position: sticky; top: 0; z-index: 1; background: var(--vao2, #462b39); color: var(--vao-dim, #c9a9b4);
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: .4px; text-align: right; padding: 6px 8px; white-space: nowrap;
+}
+.pih-tab th:nth-child(-n+2), .pih-tab td:nth-child(-n+2) { text-align: left; }
+.pih-tab td { padding: 5px 8px; text-align: right; border-top: 1px solid var(--vao2, #462b39); white-space: nowrap; }
+.pih-tab tr.pih-top td { background: #6fd08a1f; }
+.pih-tab tr.pih-bloq td { opacity: .5; }
+.pih-tab td.pih-hunt { white-space: normal; }
+.pih-tab td.pih-hunt b { font-weight: 700; }
+.pih-tab td.pih-hunt small { display: block; color: var(--vao-dim, #c9a9b4); font-size: 10.5px; }
+.pih-pos { color: var(--vao-dim, #c9a9b4); width: 1%; }
+.pih-ok { color: var(--verde, #6fd08a); }
+.pih-alerta { color: var(--laranja, #f0a03c); }
+.pih-perigo { color: var(--vermelho-luz, #ffc9bd); }
+.pih-medido { color: var(--verde, #6fd08a); cursor: help; margin-right: 2px; }
+.pih-faixa { display: block; color: var(--vao-dim, #c9a9b4); font-size: 10px; white-space: nowrap; }
+.pih-aprox { color: var(--vao-dim, #c9a9b4); cursor: help; }
+.pih-mais { width: 100%; margin-top: 6px; padding: 6px; cursor: pointer; border: 0; border-radius: 6px;
+  font: 700 12px/1 "Barlow", system-ui, sans-serif; color: var(--sobre-mad, #fff6ef); background: var(--vao2, #462b39); }
+.pih-wl-chamada { margin-bottom: 8px; font-size: 12.5px; }
+.pih-wl-chamada b { color: #ffe9a8; }
+/* A regra da recompensa: azul, a cor de quem pega o Shiny (a mesma do site). */
+.pih-wl-regra { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; box-shadow: inset 0 0 0 2px #6672ed99, 0 1px 0 var(--mad-luz2, #e7a86d); background: linear-gradient(90deg, #6672ed33, var(--vao, #33202b) 70%); }
+.pih-wl-pct { flex: none; color: #9aa3f7; font-size: 26px; font-weight: 900; line-height: 1; }
+.pih-wl-regra-texto { flex: 1; min-width: 0; font-size: 12.5px; }
+.pih-wl-regra-texto small { display: block; color: var(--vao-dim, #c9a9b4); font-size: 11.5px; }
+.pih-wl-maior { flex: none; display: grid; justify-items: end; text-align: right; }
+.pih-wl-maior span { color: var(--vao-dim, #c9a9b4); font-size: 10px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+.pih-wl-maior b { color: #9aa3f7; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.pih-wl-maior small { color: var(--vao-dim, #c9a9b4); font-size: 10.5px; }
+.pih-tab th.pih-wl-recompensa { color: #9aa3f7; }
+.pih-tab td.pih-wl-recompensa { color: #9aa3f7; font-weight: 800; }
+.pih-tab tr.pih-wl-primeiro td { background: #d09a1733; }
+.pih-tab tr.pih-wl-primeiro td.pih-wl-valor { color: #ffe9a8; font-weight: 800; }
+.pih-tab td.pih-wl-valor { font-weight: 700; }
+.pih-wl-link { color: #ffe9a8; font-weight: 700; }
+.pih-com-arte { display: flex; align-items: center; gap: 8px; }
+.pih-arte { flex: none; display: block; width: var(--px, 30px); height: var(--px, 30px); }
+.pih-arte img { display: block; width: 100%; height: 100%; }
+.pih-rodape { margin-top: 8px; font-size: 11px; color: var(--sobre-mad-dim, #f5cdb9); }
+.pih-carga { display: grid; place-items: center; gap: 8px; padding: 26px 0; color: var(--vao-dim, #c9a9b4); }
+.pih-carga::before {
+  content: ""; width: 26px; height: 26px; border-radius: 50%;
+  border: 3px solid var(--vao2, #462b39); border-top-color: var(--rx-clr, #e77ad2); animation: pih-gira .7s linear infinite;
+}
+@keyframes pih-gira { to { transform: rotate(1turn); } }
+.pih-erro { color: var(--vermelho-luz, #ffc9bd); padding: 12px 0; }
+
+/* ---- aviso (o pokémon em campo foi encontrado; ou falta pôr um em campo) ----------------- */
+.pih-aviso {
+  position: fixed; left: 16px; bottom: 44px; z-index: 38; max-width: 340px;
+  display: flex; gap: 10px; align-items: center;
+  font: 600 12.5px/1.35 "Barlow", system-ui, sans-serif; color: var(--sobre-mad, #fff6ef);
+  background: var(--vao, #33202b); border-radius: 8px; padding: 10px 12px;
+  box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e), 0 0 0 2px var(--mad-luz2, #e7a86d), 0 8px 20px #0008;
+}
+.pih-aviso .pih-btn { flex: none; font-size: 10.5px; cursor: default; }
+.pih-aviso button.pih-x { margin-left: auto; background: none; border: 0; color: inherit; cursor: pointer; font-size: 14px; }
+
+/* A janela do Prey (Mochila → Prey): o botão no topo, o resumo de cada cartela e a posição de cada opção. */
+.pih-btn.pih-prey-toggle { margin: 0 8px 0 auto; }
+/* Os dois botões do /hunt no topo da janela têm a medida da pílula do relógio ("Renova às…"), para serem vistos. */
+.pih-btn.pih-prey-toggle, .pih-btn.pih-prey-apoiar { padding: 6px 12px; border-radius: 6px; font-size: 12.5px; line-height: 1.35; }
+.pih-btn.pih-prey-toggle.pih-desligado { filter: grayscale(.7) brightness(.85); }
+.pih-prey-resumo {
+  margin: 6px 0 4px; padding: 6px 8px; border-radius: 6px;
+  background: rgba(208, 154, 23, .12); border: 1px solid rgba(208, 154, 23, .45);
+  font: 12px/1.4 Tahoma, Verdana, "Segoe UI", sans-serif; color: inherit; text-align: left;
+}
+.pih-prey-resumo b { color: #ffd76a; }
+.pih-prey-est { cursor: help; color: #ffd76a; }
+.pry-c-pk.pih-prey-marcado { position: relative; }
+.pih-prey-marca { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; }
+/* Dá mais XP que a hunt normal: borda verde. Não dá: um X vermelho por cima do retrato. */
+.pih-prey-marca.pih-prey-sim { box-shadow: inset 0 0 0 3px #36c26a, 0 0 8px rgba(54, 194, 106, .55); }
+.pih-prey-marca.pih-prey-nao::before, .pih-prey-marca.pih-prey-nao::after {
+  content: ''; position: absolute; left: 14%; right: 14%; top: 50%; height: 3px; margin-top: -1.5px;
+  border-radius: 2px; background: #e5484d; box-shadow: 0 0 2px rgba(0, 0, 0, .7);
+}
+.pih-prey-marca.pih-prey-nao::before { transform: rotate(45deg); }
+.pih-prey-marca.pih-prey-nao::after { transform: rotate(-45deg); }
+.pih-prey-sim-txt { color: #5fdc8c !important; }
+.pih-prey-nao-txt { color: #ff6b6f !important; }
+/* "Apoie o dev!" ao lado do liga/desliga, com o coração; o balão é o mesmo do painel. */
+.pih-btn.pih-prey-apoiar { display: inline-flex; align-items: center; gap: 6px; margin: 0 6px 0 auto; }
+.pih-btn.pih-prey-apoiar + .pih-prey-toggle { margin-left: 0; }
+.pih-coracao { width: 14px; height: 14px; fill: #c0392b; flex: none; }
+.pih-prey-apoio { margin: 6px 0 8px; padding: 8px; border-radius: 8px; background: rgba(0, 0, 0, .25); }
+.pih-prey-chip { color: #ffd76a; white-space: nowrap; }
+
+/* ---- o presente dos 20 mil (presente.js) ------------------------------------------------- */
+/* O invólucro do que o painel desenha (ui.js) não ocupa caixa própria: os filhos seguem no flex do painel. */
+.pih-conteudo { display: contents; }
+/* Altura presa enquanto a caixa está fechada; com a mensagem do 💛, só um mínimo para o cartão caber. */
+.pih-painel.pih-com-presente { height: min(78vh, 600px); }
+.pih-painel.pih-com-recado { min-height: min(78vh, 440px); }
+/* Cobre só o painel, por cima do ranking: o fundo escuro esconde a tabela, e as luzes na borda e a caixa
+   pulando no centro chamam o clique. O --lado vem de presente.js, medido no painel. */
+.pih-presente {
+  --lado: 240px;
+  position: absolute; inset: 0; z-index: 10; overflow: hidden; border-radius: inherit;
+  background: radial-gradient(ellipse at center, rgba(52, 16, 31, .95) 0%, rgba(10, 3, 6, .985) 75%);
+  box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e);
+  font: 500 15px/1.45 "Barlow", system-ui, sans-serif; color: var(--sobre-mad, #fff6ef);
+  animation: pih-presente-entra .35s ease-out both;
+}
+.pih-presente:focus { outline: none; }
+.pih-presente.pih-saindo { animation: pih-presente-sai .25s ease-in forwards; pointer-events: none; }
+@keyframes pih-presente-entra { from { opacity: 0; } }
+@keyframes pih-presente-sai { to { opacity: 0; } }
+
+.pih-luzes, .pih-confetes { position: absolute; inset: 0; pointer-events: none; }
+.pih-confetes { z-index: 3; }
+.pih-confetes i { position: absolute; display: block; }
+.pih-fio { position: absolute; left: 0; top: 0; overflow: visible; }
+.pih-fio path { fill: none; stroke: #1c2a1f; stroke-width: 2.2; stroke-linecap: round; }
+/* A lâmpada nasce virada para baixo (soquete em cima, vidro embaixo) e gira para apontar para dentro do painel. */
+.pih-luz { position: absolute; width: 12px; height: 22px; margin-left: -6px; transform: rotate(var(--giro)); transform-origin: 6px 0; }
+.pih-luz::before {
+  content: ""; position: absolute; left: 3px; top: -1px; width: 6px; height: 7px; border-radius: 2px;
+  background: linear-gradient(90deg, #26342a, #5b6d5f 45%, #1b251d);
+}
+.pih-luz::after {
+  content: ""; position: absolute; left: 0; top: 5px; width: 12px; height: 17px;
+  border-radius: 50% 50% 50% 50% / 42% 42% 58% 58%;
+  background: radial-gradient(circle at 42% 32%, #fff 0 14%, var(--c) 52%);
+  box-shadow: 0 0 8px 2px var(--c), 0 0 24px 4px var(--c);
+  animation: pih-piscar var(--t) ease-in-out var(--d) infinite alternate;
+}
+@keyframes pih-piscar { to { opacity: .28; } }
+
+/* A grade tem o tamanho exato do painel: os raios, maiores que ele, transbordam por igual para os lados e a caixa
+   fica no centro; numa grade do tamanho do conteúdo, a linha cresceria para baixo e o cartão passaria da borda. */
+.pih-palco { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; }
+.pih-palco > * { grid-area: 1 / 1; }
+.pih-raios {
+  width: calc(var(--lado) * 2.4); aspect-ratio: 1; border-radius: 50%; pointer-events: none;
+  background:
+    radial-gradient(circle, rgba(255, 214, 110, .5) 0, rgba(255, 190, 80, .16) 32%, transparent 62%),
+    repeating-conic-gradient(rgba(255, 222, 140, .17) 0 8deg, transparent 8deg 22deg);
+  -webkit-mask: radial-gradient(circle, #000 22%, transparent 68%);
+  mask: radial-gradient(circle, #000 22%, transparent 68%);
+  animation: pih-gira 28s linear infinite;
+}
+.pih-clarao {
+  width: var(--lado); aspect-ratio: 1; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, #fff 0, rgba(255, 236, 170, .9) 22%, rgba(255, 200, 90, 0) 66%);
+}
+/* A dica fica fora do fluxo, logo abaixo: assim o centro do painel é o centro da caixa. */
+.pih-flutua { position: relative; animation: pih-flutuar 2.6s ease-in-out infinite; }
+@keyframes pih-flutuar { 50% { transform: translateY(-9px); } }
+
+/* A caixa é uma imagem só, cortada em duas onde a tampa encaixa: a tampa voa, a base afunda. */
+.pih-caixa {
+  position: relative; display: block; width: var(--lado); aspect-ratio: 1; padding: 0; border: 0; border-radius: 14px;
+  background: none; cursor: pointer; transform-origin: 50% 92%;
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .55)) drop-shadow(0 0 26px rgba(255, 200, 90, .35));
+  animation: pih-chamar 3.2s ease-in-out 1s infinite;
+}
+.pih-caixa:hover { filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .55)) drop-shadow(0 0 34px rgba(255, 210, 110, .6)) brightness(1.06); }
+.pih-caixa:focus-visible { outline: 3px solid #ffe9a8; outline-offset: 10px; }
+@keyframes pih-chamar {
+  0%, 62%, 100% { transform: rotate(0) scale(1); }
+  66% { transform: rotate(-6deg) scale(1.04); }
+  70% { transform: rotate(5deg) scale(1.04); }
+  74% { transform: rotate(-4deg) scale(1.03); }
+  78% { transform: rotate(3deg) scale(1.01); }
+  82% { transform: rotate(0) scale(1); }
+}
+.pih-caixa-tampa, .pih-caixa-base {
+  position: absolute; left: 0; right: 0; pointer-events: none;
+  background: var(--pih-arte) no-repeat; background-size: 100% auto;
+}
+.pih-caixa-tampa { top: 0; height: 48.7%; background-position: 50% 0; z-index: 1; }
+.pih-caixa-base { bottom: 0; height: 51.5%; background-position: 50% 100%; }
+.pih-abrir-dica {
+  position: absolute; left: 50%; top: calc(100% + 18px); transform: translateX(-50%); white-space: nowrap;
+  margin: 0; padding: 8px 18px; border-radius: 999px;
+  font-weight: 800; font-size: 16px; letter-spacing: .4px; color: #ffe9a8;
+  background: rgba(51, 32, 43, .88); box-shadow: inset 0 0 0 2px var(--mad-linha, #480e1e), 0 0 18px rgba(255, 200, 90, .35);
+  animation: pih-dica 1.6s ease-in-out infinite;
+}
+@keyframes pih-dica { 50% { opacity: .62; } }
+
+/* Abrindo: aperta, a tampa voa girando, um clarão sai da boca e a base afunda; o cartão entra por cima. */
+.pih-abrindo .pih-flutua { animation: none; }
+.pih-abrindo .pih-caixa { cursor: default; animation: pih-apertar .18s ease-out; }
+@keyframes pih-apertar { 50% { transform: scale(1.07, .9); } }
+.pih-abrindo .pih-caixa-tampa { animation: pih-tampa-voa .75s cubic-bezier(.2, .7, .3, 1) .12s forwards; }
+@keyframes pih-tampa-voa {
+  30% { transform: translateY(-38%) rotate(-6deg); opacity: 1; }
+  100% { transform: translate(-30%, -190%) rotate(-28deg) scale(.9); opacity: 0; }
+}
+.pih-abrindo .pih-caixa-base { animation: pih-base-afunda .5s ease-in .4s forwards; }
+@keyframes pih-base-afunda { to { transform: translateY(18%) scale(.82); opacity: 0; } }
+.pih-abrindo .pih-abrir-dica { animation: pih-presente-sai .2s forwards; }
+.pih-abrindo .pih-clarao { animation: pih-clarao .7s ease-out .14s forwards; }
+@keyframes pih-clarao { 0% { opacity: 0; transform: scale(.2); } 30% { opacity: .95; } 100% { opacity: 0; transform: scale(2.6); } }
+.pih-aberto .pih-flutua { display: none; }
+
+/* O cartão: o recado em destaque, vinho e ouro como a caixa, com o × em cima e o Valeu! embaixo, à direita. */
+.pih-cartao {
+  position: relative; z-index: 2; box-sizing: border-box; width: min(500px, calc(100% - 36px)); padding: 18px 24px 18px;
+  border-radius: 14px; text-align: left;
+  background: radial-gradient(120% 90% at 50% 0%, #5c2539 0%, #36151f 58%, #250c15 100%);
+  box-shadow: inset 0 0 0 2px #480e1e, inset 0 3px 0 rgba(241, 211, 183, .35),
+    0 0 0 3px #d09a17, 0 0 0 5px #480e1e, 0 0 60px 8px rgba(255, 200, 90, .42), 0 24px 60px rgba(0, 0, 0, .7);
+}
+.pih-cartao[hidden] { display: none; }
+.pih-cartao.pih-entra { animation: pih-cartao-entra .55s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes pih-cartao-entra { from { transform: translateY(30px) scale(.55); opacity: 0; } }
+.pih-cartao-x { position: absolute; top: 14px; right: 14px; }
+.pih-cartao .pih-cartao-selo { cursor: default; padding: 5px 14px; font-size: 13px; }
+.pih-cartao h2 {
+  margin: 14px 34px 12px 0; font: 800 24px/1.25 "Barlow", system-ui, sans-serif; color: #fff6ef;
+  text-shadow: 0 2px 0 rgba(72, 14, 30, .7);
+}
+.pih-cartao h2 em { font-style: normal; color: #ffd96b; text-shadow: 0 0 14px rgba(255, 210, 110, .55), 0 2px 0 rgba(72, 14, 30, .7); }
+.pih-cartao p { margin: 0; font-size: 16px; line-height: 1.5; color: #f5cdb9; }
+.pih-cartao .pih-cartao-assina { margin-top: 10px; text-align: right; font-weight: 800; font-style: italic; color: #ffe9a8; }
+.pih-cartao-pe { display: flex; justify-content: flex-end; margin-top: 16px; }
+.pih-cartao .pih-cartao-ok { cursor: pointer; padding: 10px 28px; font-size: 16px; }
+.pih-cartao .pih-cartao-ok:focus-visible, .pih-cartao-x:focus-visible { outline: 2px solid #ffe9a8; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pih-presente, .pih-flutua, .pih-caixa, .pih-raios, .pih-abrir-dica, .pih-luz::after { animation: none !important; }
+}
