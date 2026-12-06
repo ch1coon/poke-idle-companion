@@ -55,6 +55,7 @@ const views = new Map();        // accountId -> WebContentsView
 const status = new Map();       // accountId -> { title, loading, crashed }
 let panel = null;               // { accountId, extId, view }
 let overlayOpen = false;        // painel de configurações do shell aberto (esconde as views nativas)
+let memory = { total: 0, perAccount: {} }; // MB, atualizado a cada 30 s
 let update = null;              // { version, ready } quando há atualização
 const preparedSessions = new Set();
 
@@ -261,12 +262,12 @@ function pushState() {
   shellView.webContents.send('shell:state', {
     layout: cfg.layout, focused: cfg.focused, count: cfg.count, max: MAX_ACCOUNTS, keepAwake: cfg.keepAwake,
     top: TOP, head: HEAD,
-    update, appVersion: app.getVersion(),
+    update, appVersion: app.getVersion(), memTotal: memory.total,
     popupExts: popupExtensions().map((e) => ({ extId: e.extId, name: e.name })),
     extensions: extHost.plan.map((e) => ({ extId: e.extId, name: e.name, version: e.version })),
     accounts: cfg.accounts.slice(0, cfg.count).map((a) => {
       const s = status.get(a.id) || {};
-      return { ...a, title: s.title, loading: s.loading, crashed: s.crashed, zoomPct: Math.round((autoZoom(a.id) || 0) * 100) };
+      return { ...a, memMb: memory.perAccount[a.id] || 0, title: s.title, loading: s.loading, crashed: s.crashed, zoomPct: Math.round((autoZoom(a.id) || 0) * 100) };
     }),
     cells: L.cells.map(({ id, x, y, w, h }) => ({ id, x, y, w, h })),
     panel: panel && L.panel ? { accountId: panel.accountId, extId: panel.extId, x: L.panel.x, y: L.panel.y, w: L.panel.w, h: L.panel.h } : null,
@@ -324,6 +325,23 @@ const actions = {
     if (overlayOpen) { for (const v of views.values()) v.setVisible(false); panel?.view.setVisible(false); }
     else { panel?.view.setVisible(true); relayout(); }
   },
+  // Só para desenvolvimento: memória por processo, com o dono de cada um.
+  debugMetrics: () => {
+    const dir = process.env.PIH_DEBUG_SNAPSHOT_DIR;
+    if (!dir) return;
+    const owner = new Map();
+    for (const [id, v] of views) {
+      owner.set(v.webContents.getOSProcessId(), `conta ${id}`);
+      for (const f of v.webContents.mainFrame.framesInSubtree) {
+        if (!owner.has(f.osProcessId)) owner.set(f.osProcessId, `conta ${id} iframe ${f.origin}`);
+      }
+    }
+    owner.set(shellView.webContents.getOSProcessId(), 'shell');
+    for (const w of extHost.backgrounds) owner.set(w.webContents.getOSProcessId(), 'background da extensão');
+    if (panel) owner.set(panel.view.webContents.getOSProcessId(), 'painel');
+    const rows = app.getAppMetrics().map((m) => ({ pid: m.pid, type: m.type, who: owner.get(m.pid) || m.serviceName || m.name || '', mb: Math.round(m.memory.workingSetSize / 1024), privMb: Math.round((m.memory.privateBytes || 0) / 1024) }));
+    fs.writeFileSync(path.join(dir, 'metrics.json'), JSON.stringify(rows, null, 1));
+  },
   // Só para desenvolvimento: PIH_DEBUG_SNAPSHOT_DIR=/pasta grava cada view + posições.
   debugSnapshot: async () => {
     const dir = process.env.PIH_DEBUG_SNAPSHOT_DIR;
@@ -373,6 +391,21 @@ function handleShortcut(input, sourceId) {
   if (ctrl && input.key === '-') { actions.zoom({ id, delta: -0.1 }); return true; }
   if (ctrl && input.key === '0') { actions.zoom({ id, delta: 0 }); return true; }
   return false;
+}
+
+// ---- memória (para acompanhar se alguma conta cresce sem parar) -----------------------------
+function measureMemory() {
+  // Privada no Windows (como o Gerenciador de Tarefas mostra); no Linux/macOS, working set.
+  const mb = (m) => Math.round((m.memory.privateBytes || m.memory.workingSetSize) / 1024);
+  const byPid = new Map(app.getAppMetrics().map((m) => [m.pid, mb(m)]));
+  const perAccount = {};
+  for (const [id, v] of views) {
+    if (v.webContents.isDestroyed()) continue;
+    const pids = new Set([v.webContents.getOSProcessId(), ...v.webContents.mainFrame.framesInSubtree.map((f) => f.osProcessId)]);
+    perAccount[id] = [...pids].reduce((sum, pid) => sum + (byPid.get(pid) || 0), 0);
+  }
+  memory = { total: [...byPid.values()].reduce((a, b) => a + b, 0), perAccount };
+  pushState();
 }
 
 // ---- atualização automática (releases do GitHub) -------------------------------------------
@@ -459,6 +492,8 @@ app.whenReady().then(() => {
   applyKeepAwake();
   createWindow();
   setupUpdater();
+  setTimeout(measureMemory, 5000);
+  setInterval(measureMemory, 30000);
 });
 
 app.on('before-quit', () => {

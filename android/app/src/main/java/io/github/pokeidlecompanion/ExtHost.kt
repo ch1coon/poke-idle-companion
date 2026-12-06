@@ -287,12 +287,14 @@ class ExtHost(private val context: Context, private val accounts: Accounts) {
         fun set(items: JSONObject): JSONObject {
             val changes = JSONObject()
             items.keys().forEach { k ->
+                // Valor igual ao atual: nada a salvar nem avisar.
+                if (data.has(k) && data.get(k).toString() == items.get(k).toString()) return@forEach
                 val change = JSONObject().put("newValue", items.get(k))
                 if (data.has(k)) change.put("oldValue", data.get(k))
                 changes.put(k, change)
                 data.put(k, items.get(k))
             }
-            save()
+            if (changes.length() > 0) save()
             return changes
         }
 

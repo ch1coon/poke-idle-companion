@@ -54,8 +54,9 @@
           // Ignore non-JSON protocol frames.
         }
       });
+      // Uma vez por socket: antes isto rodava a cada send() e acumulava um listener por mensagem.
+      socket.addEventListener("close", () => sockets.delete(socket), { once: true });
     }
-    socket.addEventListener("close", () => sockets.delete(socket), { once: true });
   }
 
   WebSocket.prototype.send = function (data) {

@@ -48,6 +48,7 @@ function render() {
     el('span', { class: dotClass(a) }),
     name,
     el('span', { class: 'sub' }, a.crashed ? 'travou — recarregando…' : a.loading ? 'carregando…' : (a.title || '')),
+    a.memMb ? el('span', { class: 'mem', title: 'Memória desta conta (página do jogo + iframes)' }, `${a.memMb} MB`) : null,
     ...S.popupExts.map((x) => el('button', { class: panelOn && S.panel.extId === x.extId ? 'on' : '', title: `${x.name} desta conta (Ctrl+Shift+A)`, onclick: () => act('openPanel', { id: a.id, extId: x.extId }) }, '🛒 Assistente')),
     el('button', { title: 'Diminuir zoom (Ctrl+-)', onclick: () => act('zoom', { id: a.id, delta: -0.1 }) }, '−'),
     el('button', { title: 'Zoom automático (Ctrl+0)', onclick: () => act('zoom', { id: a.id, delta: 0 }) }, `${a.zoomPct}%`),
@@ -79,6 +80,7 @@ function render() {
   sel.value = String(S.count);
   $('keepAwake').checked = !!S.keepAwake;
   $('appVersion').textContent = `Versão ${S.appVersion}`;
+  $('memTotal').textContent = S.memTotal ? `${(S.memTotal / 1024).toFixed(2)} GB` : '';
   const up = $('updateBtn');
   up.hidden = !S.update;
   if (S.update) {

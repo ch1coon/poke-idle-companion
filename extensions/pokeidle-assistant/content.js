@@ -57,6 +57,7 @@ function guideSheet(raw,sheet,parsed){
  const quality=combined.match(/\bQ\s*([\d.,]+)/i)?.[1]||"1";
  return [parsed.name,`Nv ${parsed.level}`,...types,"Potência",`P${power}`,"Qualidade",quality,"Stats-base da espécie"].join("\n");
 }
+let lastSavedSignature="";
 async function read(){
  const raw=findFieldPanel();
  const sheet=findPokemonSheet();
@@ -64,16 +65,26 @@ async function read(){
  if(!raw)return {ok:true,raw:"",sheet};
  const result=parse(raw);
  const value={ok:true,...result,sheet:guideSheet(raw,sheet,result)};
- await setContextSettings({activePokemon:value});
+ // Só grava quando o Pokémon/ficha mudou de fato (readAt muda sempre e não conta).
+ const signature=JSON.stringify([value.name,value.level,value.raw,value.sheet]);
+ if(signature!==lastSavedSignature){
+  lastSavedSignature=signature;
+  await setContextSettings({activePokemon:value});
+ }
  return value;
 }
 browser.runtime.onMessage.addListener(msg=>{if(msg?.type==="READ_ACTIVE_POKEMON")return read()});
 async function boot(){
- const result=await read();
- if(result.ok)await setContextSettings({activePokemon:result});
+ await read();
 }
 boot();
-const observer=new MutationObserver(()=>{read()});
+// O jogo mexe no DOM várias vezes por segundo: a leitura (que varre a página) roda no máximo
+// uma vez por segundo, depois da última mudança do lote.
+let readTimer=null;
+const observer=new MutationObserver(()=>{
+ if(readTimer)return;
+ readTimer=setTimeout(()=>{readTimer=null;read()},1000);
+});
 observer.observe(document.documentElement,{childList:true,subtree:true,characterData:true});
 
 const marketItems={

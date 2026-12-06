@@ -37,10 +37,11 @@ class ExtStorage {
     const changes = {};
     for (const [k, v] of Object.entries(items || {})) {
       if (v === undefined) continue;
+      if (k in this.data && JSON.stringify(this.data[k]) === JSON.stringify(v)) continue; // igual: nada a salvar/avisar
       changes[k] = { oldValue: this.data[k], newValue: v };
       this.data[k] = v;
     }
-    this.save();
+    if (Object.keys(changes).length) this.save();
     return changes;
   }
   remove(keys) {
