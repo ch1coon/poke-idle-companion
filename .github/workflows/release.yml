@@ -18,7 +18,7 @@ jobs:
   draft:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Criar release (rascunho)
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || \
@@ -31,8 +31,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -54,24 +54,37 @@ jobs:
     needs: draft
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Chave de assinatura
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PIH_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          PIH_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          PIH_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Falta o secret ANDROID_KEYSTORE_BASE64. Sem a chave fixa o Android não aceita a atualização."
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          fail() { echo "::error::$1"; exit 1; }
+          [ -n "$KEYSTORE_BASE64" ] || fail "Falta o secret ANDROID_KEYSTORE_BASE64."
+          for v in PIH_KEYSTORE_PASSWORD PIH_KEY_ALIAS PIH_KEY_PASSWORD; do
+            val="${!v}"
+            [ -n "$val" ] || fail "Falta o secret ${v/PIH_/ANDROID_}."
+            case "$val" in PIH_*|*=*) fail "O secret ${v/PIH_/ANDROID_} foi colado com o nome junto (ex.: PIH_KEYSTORE_PASSWORD=...). Cole só o valor depois do '='.";; esac
+            case "$val" in *" "*) fail "O secret ${v/PIH_/ANDROID_} tem espaço. Cole só o valor, sem espaços.";; esac
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks" 2>/dev/null || fail "ANDROID_KEYSTORE_BASE64 não é um base64 válido: cole o arquivo release.jks.base64 inteiro."
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$PIH_KEYSTORE_PASSWORD" >/dev/null 2>&1 \
+            || fail "ANDROID_KEYSTORE_PASSWORD não abre a chave (senha errada ou ANDROID_KEYSTORE_BASE64 incompleto)."
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$PIH_KEYSTORE_PASSWORD" -alias "$PIH_KEY_ALIAS" >/dev/null 2>&1 \
+            || fail "ANDROID_KEY_ALIAS errado: deve ser 'pokeidle'."
+          [ "$PIH_KEY_PASSWORD" = "$PIH_KEYSTORE_PASSWORD" ] || fail "ANDROID_KEY_PASSWORD deve ser igual ao ANDROID_KEYSTORE_PASSWORD (a chave foi gerada com a mesma senha)."
+          echo "Chave OK."
       - name: Gerar APK
         working-directory: android
         env:
@@ -91,6 +104,6 @@ jobs:
     needs: [windows, android]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Publicar release
         run: gh release edit "$TAG" --draft=false --latest
