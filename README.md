@@ -71,7 +71,8 @@ O build chama `node scripts/build-inject.mjs` sozinho (precisa de Node no PATH).
 - Um serviço em primeiro plano (notificação "4 contas rodando") com wake lock mantém tudo
   conectado com a tela apagada. Desligável no menu `⋯`.
 - Toque longo na aba renomeia; `⋯` tem quantidade de contas, manter tela ligada e sair da conta.
-- Login com Google costuma ser bloqueado pelo Google dentro de WebView: use e-mail/senha ou Discord.
+- Login com Google: nas páginas do Google a conta se apresenta como o Chrome do celular (sem o
+  "; wv" e o cabeçalho X-Requested-With), senão o Google recusa o login dentro de WebView.
 
 ## Releases e atualização automática
 

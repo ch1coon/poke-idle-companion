@@ -32,6 +32,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
+import android.webkit.WebSettings
 import android.webkit.WebViewClient
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -40,6 +41,8 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.webkit.ProfileStore
+import androidx.webkit.UserAgentMetadata
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -302,7 +305,68 @@ class MainActivity : Activity(), ExtHost.Accounts {
             setSupportMultipleWindows(true)
             javaScriptCanOpenWindowsAutomatically = true
         }
+        // Sem o cabeçalho X-Requested-With (denuncia a WebView para o login do Google).
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+            WebSettingsCompat.setRequestedWithHeaderOriginAllowList(web.settings, emptySet())
+        }
         web.setBackgroundColor(COLOR_BG)
+    }
+
+    // ---- login com Google ------------------------------------------------------------------------
+    // O Google recusa OAuth dentro de WebView ("disallowed_useragent" / "navegador pode não ser
+    // seguro"), reconhecendo pelo "; wv" do UA e pela marca "Android WebView" dos client hints.
+    // Só enquanto a conta está nas páginas do Google ela se apresenta como o Chrome do celular; ao
+    // voltar para o pokeidle.io o UA padrão volta (o Turnstile do jogo não aceita UA trocado).
+
+    private val chromeUA by lazy {
+        val major = Regex("Chrome/(\\d+)").find(WebSettings.getDefaultUserAgent(this))?.groupValues?.get(1) ?: "131"
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$major.0.0.0 Mobile Safari/537.36"
+    }
+    private var webViewUaMeta: UserAgentMetadata? = null
+
+    private fun isGoogle(host: String?): Boolean {
+        val h = host ?: return false
+        return Regex("(^|\\.)google\\.[a-z.]+$").containsMatchIn(h) || h == "youtube.com" || h.endsWith(".youtube.com") ||
+            h.endsWith(".gstatic.com")
+    }
+
+    /** Troca o UA da WebView para o modo Google (ou volta ao padrão). true = mudou. */
+    private fun setGoogleMode(web: WebView, google: Boolean): Boolean {
+        val s = web.settings
+        if ((s.userAgentString == chromeUA) == google) return false
+        val metaOk = WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)
+        if (google) {
+            s.userAgentString = chromeUA
+            if (metaOk) runCatching {
+                val meta = WebSettingsCompat.getUserAgentMetadata(s)
+                if (webViewUaMeta == null) webViewUaMeta = meta
+                val brands = meta.brandVersionList.map { b ->
+                    if (b.brand.contains("WebView")) UserAgentMetadata.BrandVersion.Builder(b).setBrand("Google Chrome").build() else b
+                }
+                WebSettingsCompat.setUserAgentMetadata(s, UserAgentMetadata.Builder(meta).setBrandVersionList(brands).build())
+            }
+        } else {
+            s.userAgentString = null // UA padrão
+            if (metaOk) webViewUaMeta?.let { m -> runCatching { WebSettingsCompat.setUserAgentMetadata(s, m) } }
+        }
+        return true
+    }
+
+    /**
+     * Navegação de uma WebView de conta (ou da janela de login dela). Ao entrar ou sair do Google a
+     * navegação é refeita com o UA certo: trocar o UA não vale para o pedido que já está em curso.
+     */
+    private fun routeNavigation(view: WebView, request: WebResourceRequest): Boolean {
+        val url = request.url
+        if (!isInApp(url)) {
+            if (url.scheme == "http" || url.scheme == "https") startActivity(Intent(Intent.ACTION_VIEW, url))
+            return true
+        }
+        if (setGoogleMode(view, isGoogle(url.host)) && request.method.equals("GET", ignoreCase = true)) {
+            view.loadUrl(url.toString())
+            return true
+        }
+        return false
     }
 
     private fun createGameWebView(acc: Account): WebView {
@@ -315,12 +379,8 @@ class MainActivity : Activity(), ExtHost.Accounts {
         if (!noInject) host.setupAccountWebView(web)
 
         web.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val url = request.url
-                if (isInApp(url)) return false
-                if (url.scheme == "http" || url.scheme == "https") startActivity(Intent(Intent.ACTION_VIEW, url))
-                return true
-            }
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                routeNavigation(view, request)
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) { acc.loading = true; refreshHeader(acc) }
             override fun onPageFinished(view: WebView, url: String?) { acc.loading = false; refreshHeader(acc) }
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -354,8 +414,12 @@ class MainActivity : Activity(), ExtHost.Accounts {
         val child = WebView(this)
         WebViewCompat.setProfile(child, profileName(acc.id))
         configureWebView(child)
+        WebViewCompat.getProfile(child).cookieManager.setAcceptThirdPartyCookies(child, true)
         val dialog = Dialog(this, android.R.style.Theme_Material_NoActionBar)
-        child.webViewClient = WebViewClient()
+        child.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                routeNavigation(view, request)
+        }
         child.webChromeClient = object : WebChromeClient() {
             override fun onCloseWindow(window: WebView) { dialog.dismiss() }
         }
@@ -369,7 +433,7 @@ class MainActivity : Activity(), ExtHost.Accounts {
     private fun isInApp(url: Uri): Boolean {
         val h = url.host ?: return false
         return h == "pokeidle.io" || h.endsWith(".pokeidle.io") || h == "challenges.cloudflare.com" ||
-            h.endsWith("google.com") || h.endsWith("discord.com")
+            isGoogle(h) || h == "discord.com" || h.endsWith(".discord.com")
     }
 
     private fun destroyAccount(id: Int) {
