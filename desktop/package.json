@@ -8,8 +8,8 @@
   "scripts": {
     "build:inject": "node ../scripts/build-inject.mjs",
     "start": "npm run build:inject && electron .",
-    "dist:linux": "npm run build:inject && electron-builder --linux AppImage",
-    "dist:win": "npm run build:inject && electron-builder --win nsis portable",
+    "dist:linux": "npm run build:inject && electron-builder --linux AppImage --publish never",
+    "dist:win": "npm run build:inject && electron-builder --win nsis --publish never",
     "update:hunt": "node ../scripts/update-hunt.mjs"
   },
   "devDependencies": {
@@ -52,19 +52,31 @@
         "entry": {
           "StartupWMClass": "pokeidle-companion"
         }
-      }
+      },
+      "artifactName": "PokeIdle-Companion-${version}.${ext}"
     },
     "win": {
       "target": [
-        "nsis",
-        "portable"
+        "nsis"
       ],
       "icon": "buildres/icon.png"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ch1coon",
+        "repo": "poke-idle-companion",
+        "releaseType": "release"
+      }
+    ],
+    "artifactName": "PokeIdle-Companion-Setup-${version}.${ext}"
   },
-  "desktopName": "pokeidle-companion.desktop"
+  "desktopName": "pokeidle-companion.desktop",
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
 }

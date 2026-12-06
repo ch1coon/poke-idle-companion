@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Versão: o CI passa -PappVersion=1.2.3 (da tag v1.2.3). versionCode = 1*10000 + 2*100 + 3.
+val appVersion = (findProperty("appVersion") as String?) ?: "0.1.0"
+val appVersionCode = appVersion.split(".").map { it.toIntOrNull() ?: 0 }.let { (it.getOrElse(0) { 0 } * 10000) + (it.getOrElse(1) { 0 } * 100) + it.getOrElse(2) { 0 } }
+
+// Chave de release (igual em todas as versões, senão o Android recusa a atualização).
+// Vem de variáveis de ambiente no CI; sem elas o build usa a chave de debug.
+val releaseKeystore = System.getenv("PIH_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
+
 android {
     namespace = "io.github.pokeidlecompanion"
     compileSdk = 35
@@ -11,15 +19,25 @@ android {
         applicationId = "io.github.pokeidlecompanion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersion
+    }
+
+    buildFeatures { buildConfig = true }
+
+    signingConfigs {
+        if (releaseKeystore != null) create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = System.getenv("PIH_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("PIH_KEY_ALIAS")
+            keyPassword = System.getenv("PIH_KEY_PASSWORD")
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // APK para instalar direto no celular (sideload): assina com a chave de debug.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

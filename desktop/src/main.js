@@ -3,6 +3,7 @@ const { app, BaseWindow, WebContentsView, session, ipcMain, shell, Menu, dialog,
 const fs = require('node:fs');
 const path = require('node:path');
 const { ExtHost, registerSchemePrivileges } = require('./ext-host');
+const { autoUpdater } = require('electron-updater');
 
 const GAME_URL = 'https://pokeidle.io/app';
 const MAX_ACCOUNTS = 4;
@@ -54,6 +55,7 @@ const views = new Map();        // accountId -> WebContentsView
 const status = new Map();       // accountId -> { title, loading, crashed }
 let panel = null;               // { accountId, extId, view }
 let overlayOpen = false;        // painel de configurações do shell aberto (esconde as views nativas)
+let update = null;              // { version, ready } quando há atualização
 const preparedSessions = new Set();
 
 const accountsApi = {
@@ -259,6 +261,7 @@ function pushState() {
   shellView.webContents.send('shell:state', {
     layout: cfg.layout, focused: cfg.focused, count: cfg.count, max: MAX_ACCOUNTS, keepAwake: cfg.keepAwake,
     top: TOP, head: HEAD,
+    update, appVersion: app.getVersion(),
     popupExts: popupExtensions().map((e) => ({ extId: e.extId, name: e.name })),
     extensions: extHost.plan.map((e) => ({ extId: e.extId, name: e.name, version: e.version })),
     accounts: cfg.accounts.slice(0, cfg.count).map((a) => {
@@ -335,6 +338,7 @@ const actions = {
     }
     fs.writeFileSync(path.join(dir, 'layout.json'), JSON.stringify(out));
   },
+  installUpdate: () => { if (update?.ready) { extHost?.flush(); autoUpdater.quitAndInstall(); } },
   keepAwake: ({ on }) => { cfg.keepAwake = !!on; saveConfig(); applyKeepAwake(); pushState(); },
   logout: async ({ id }) => {
     const { response } = await dialog.showMessageBox(win, {
@@ -369,6 +373,20 @@ function handleShortcut(input, sourceId) {
   if (ctrl && input.key === '-') { actions.zoom({ id, delta: -0.1 }); return true; }
   if (ctrl && input.key === '0') { actions.zoom({ id, delta: 0 }); return true; }
   return false;
+}
+
+// ---- atualização automática (releases do GitHub) -------------------------------------------
+// Só no instalador do Windows: baixa sozinho e instala ao fechar, ou na hora pelo botão do shell.
+function setupUpdater() {
+  if (!app.isPackaged || process.platform !== 'win32' || process.env.PORTABLE_EXECUTABLE_DIR) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-available', (info) => { update = { version: info.version, ready: false }; pushState(); });
+  autoUpdater.on('update-downloaded', (info) => { update = { version: info.version, ready: true }; pushState(); });
+  autoUpdater.on('error', (e) => console.warn('[atualização]', e?.message || e));
+  const check = () => autoUpdater.checkForUpdates().catch((e) => console.warn('[atualização]', e?.message || e));
+  setTimeout(check, 15000);
+  setInterval(check, 6 * 3600 * 1000);
 }
 
 // ---- inicialização ---------------------------------------------------------------------------
@@ -440,6 +458,7 @@ app.whenReady().then(() => {
   });
   applyKeepAwake();
   createWindow();
+  setupUpdater();
 });
 
 app.on('before-quit', () => {

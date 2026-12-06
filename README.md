@@ -38,7 +38,7 @@ Para atualizar uma extensão: troque a pasta em `extensions/` (ou rode `npm run 
 cd desktop
 npm install
 npm start                 # roda em modo dev
-npm run dist:win          # instalador + portátil (.exe) em desktop/dist
+npm run dist:win          # instalador (.exe) em desktop/dist
 npm run dist:linux        # AppImage em desktop/dist
 ```
 
@@ -62,8 +62,8 @@ cd android
 ./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk
 ```
 
-O build chama `node scripts/build-inject.mjs` sozinho (precisa de Node no PATH). O APK é assinado
-com a chave de debug, para instalar direto (sideload).
+O build chama `node scripts/build-inject.mjs` sozinho (precisa de Node no PATH). Sem as variáveis
+`PIH_KEYSTORE*` o APK sai assinado com a chave de debug (serve para teste, não para atualizar).
 
 - Celular abre em **Foco** (uma conta na tela, troca pelas abas); tablet abre em **Grade**.
 - No Foco as outras contas continuam visíveis por baixo da focada, para o Chromium não
@@ -72,6 +72,33 @@ com a chave de debug, para instalar direto (sideload).
   conectado com a tela apagada. Desligável no menu `⋯`.
 - Toque longo na aba renomeia; `⋯` tem quantidade de contas, manter tela ligada e sair da conta.
 - Login com Google costuma ser bloqueado pelo Google dentro de WebView: use e-mail/senha ou Discord.
+
+## Releases e atualização automática
+
+Uma tag `vX.Y.Z` dispara `.github/workflows/release.yml`, que gera o instalador do Windows
+(`PokeIdle-Companion-Setup-X.Y.Z.exe` + `latest.yml`) e o APK assinado e publica tudo como
+release do GitHub. A versão vem da tag: não precisa editar `package.json` nem o Gradle.
+
+- **Windows**: o app instalado (NSIS) confere os releases ao abrir e a cada 6 h, baixa em
+  segundo plano e mostra **⬆ Reiniciar e atualizar** na barra; se você não clicar, instala ao fechar.
+- **Android**: confere ao abrir e a cada 6 h (e no menu `⋯` → Verificar atualização), baixa o APK
+  e o Android pede confirmação para instalar. Na primeira vez ele pede para permitir
+  "instalar apps desconhecidos" para o PokeIdle Companion.
+
+Configuração única no GitHub (Settings → Secrets and variables → Actions → New repository secret):
+
+| Secret | Valor |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | conteúdo de `~/.config/pokeidle-companion/release.jks.base64` |
+| `ANDROID_KEYSTORE_PASSWORD` | `PIH_KEYSTORE_PASSWORD` de `~/.config/pokeidle-companion/release.env` |
+| `ANDROID_KEY_ALIAS` | `pokeidle` |
+| `ANDROID_KEY_PASSWORD` | `PIH_KEY_PASSWORD` do mesmo arquivo |
+
+Guarde um backup de `~/.config/pokeidle-companion/`: sem essa chave nenhum celular aceita
+atualização, e trocar a chave obriga a desinstalar e instalar de novo.
+
+Para lançar uma versão: `git tag v0.2.0 && git push origin v0.2.0` (ou crie a tag no GitKraken e
+dê push nela) e acompanhe em Actions.
 
 ## Desenvolvimento
 

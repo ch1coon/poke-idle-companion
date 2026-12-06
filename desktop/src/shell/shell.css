@@ -33,3 +33,5 @@ button.icon{padding:3px 7px;line-height:1}
 #settings select{background:#0d1117;color:#e6edf3;border:1px solid #2b3645;border-radius:5px;padding:3px 6px}
 #settings ul{margin:0;padding-left:18px;color:#c3cfdc;line-height:1.7}
 kbd{background:#0d1117;border:1px solid #2b3645;border-radius:3px;padding:0 4px;font-size:11px}
+#updateBtn:disabled{opacity:.6;cursor:default}
+.ver{color:#7d8da1;font-size:11px;margin:10px 0 0}

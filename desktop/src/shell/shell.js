@@ -78,11 +78,19 @@ function render() {
   if (sel.options.length !== S.max) sel.replaceChildren(...Array.from({ length: S.max }, (_, i) => el('option', { value: i + 1 }, String(i + 1))));
   sel.value = String(S.count);
   $('keepAwake').checked = !!S.keepAwake;
+  $('appVersion').textContent = `Versão ${S.appVersion}`;
+  const up = $('updateBtn');
+  up.hidden = !S.update;
+  if (S.update) {
+    up.textContent = S.update.ready ? `⬆ Reiniciar e atualizar para v${S.update.version}` : `Baixando v${S.update.version}…`;
+    up.disabled = !S.update.ready;
+  }
   $('extList').replaceChildren(...S.extensions.map((x) => el('li', {}, `${x.name} `, el('span', { style: 'color:#7d8da1' }, `v${x.version}`))));
 }
 
 function moreMenu(_ev, a) { act('moreMenu', { id: a.id }); }
 
+$('updateBtn').addEventListener('click', () => act('installUpdate'));
 document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => act('setLayout', { layout: b.dataset.layout })));
 $('settingsBtn').addEventListener('click', () => { const s = $('settings'); s.hidden = !s.hidden; act('overlay', { open: !s.hidden }); });
 $('closeSettings').addEventListener('click', () => { $('settings').hidden = true; act('overlay', { open: false }); });

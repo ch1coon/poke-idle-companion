@@ -126,6 +126,7 @@ class MainActivity : Activity(), ExtHost.Accounts {
         applyLayout()
         applyKeepAlive()
         if (prefs.getBoolean("keepScreenOn", false)) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        scheduleUpdateCheck(20_000)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -422,6 +423,7 @@ class MainActivity : Activity(), ExtHost.Accounts {
         m.add(0, 5, 0, "Manter rodando em segundo plano").setCheckable(true).isChecked = prefs.getBoolean("keepAlive", true)
         m.add(0, 6, 0, "Manter tela ligada").setCheckable(true).isChecked = prefs.getBoolean("keepScreenOn", false)
         m.add(0, 7, Menu.NONE, "Sair da ${accountName(id)} (limpar dados)")
+        m.add(0, 8, Menu.NONE, "Verificar atualização (v${BuildConfig.VERSION_NAME})")
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> accounts[id]?.web?.reload()
@@ -434,11 +436,21 @@ class MainActivity : Activity(), ExtHost.Accounts {
                     if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
                 7 -> confirmLogout(id)
+                8 -> Updater.check(this, manual = true)
                 in 101..104 -> { count = item.itemId - 100; syncAccounts(); applyLayout(); applyKeepAlive() }
             }
             true
         }
         menu.show()
+    }
+
+    /** Confere os releases do GitHub agora (após [delayMs]) e depois a cada 6 h: o app fica aberto por dias. */
+    private fun scheduleUpdateCheck(delayMs: Long) {
+        main.postDelayed({
+            if (isFinishing) return@postDelayed
+            Updater.check(this, manual = false)
+            scheduleUpdateCheck(6 * 3600 * 1000L)
+        }, delayMs)
     }
 
     private fun confirmLogout(id: Int) {
